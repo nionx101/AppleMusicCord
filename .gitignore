@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# PyInstaller output
+build/
+dist/
+*.spec
+
+# Icon previews and scratch files
+*_preview.png
+gui_concept.png
+
+# Windows junk
+Thumbs.db
+desktop.ini

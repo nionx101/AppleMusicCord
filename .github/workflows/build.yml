@@ -1,0 +1,87 @@
+name: Build
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt pyinstaller
+      - name: Build (onedir, reliable WebView2)
+        run: python -m PyInstaller --onedir --noconsole --icon icon_main.ico --version-file version_info.txt --collect-all webview --add-data "logo.svg;." --name AppleMusicCord applemusiccord.py
+      - name: Build single installer (Inno Setup)
+        run: iscc installer.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AppleMusicCord-Setup
+          path: dist/AppleMusicCord_Setup_v1.0.exe
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/AppleMusicCord_Setup_v1.0.exe
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt pyinstaller
+      - name: Build installer
+        run: python -m PyInstaller --onefile --windowed --name AppleMusicCord-Setup applemusiccord.py
+      - name: Zip app bundle
+        run: |
+          cd dist
+          if [ -d "AppleMusicCord-Setup.app" ]; then
+            zip -r AppleMusicCord-Setup-macOS.zip AppleMusicCord-Setup.app
+          else
+            zip AppleMusicCord-Setup-macOS.zip AppleMusicCord-Setup
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AppleMusicCord-Setup-macOS
+          path: dist/AppleMusicCord-Setup-macOS.zip
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/AppleMusicCord-Setup-macOS.zip
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install system deps
+        run: sudo apt-get update && sudo apt-get install -y python3-tk
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt pyinstaller
+      - name: Build installer
+        run: python -m PyInstaller --onefile --name AppleMusicCord-Setup applemusiccord.py
+      - name: Rename for release
+        run: mv dist/AppleMusicCord-Setup dist/AppleMusicCord-Setup-Linux
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AppleMusicCord-Setup-Linux
+          path: dist/AppleMusicCord-Setup-Linux
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/AppleMusicCord-Setup-Linux
