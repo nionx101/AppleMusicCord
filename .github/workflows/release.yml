@@ -76,6 +76,8 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           pattern: installers-*
@@ -84,9 +86,11 @@ jobs:
 
       - run: ls -la release-files
 
+      # Creates the release, or updates it if it already exists for the tag.
       - uses: softprops/action-gh-release@v2
         with:
-          draft: true
+          draft: false
+          make_latest: true
           name: "AppleMusicCord ${{ github.ref_name }}"
-          body: "See RELEASE_NOTES.md for what changed."
+          body_path: RELEASE_NOTES.md
           files: release-files/*
