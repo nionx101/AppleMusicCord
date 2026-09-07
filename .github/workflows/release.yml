@@ -1,0 +1,92 @@
+name: Release
+
+# Builds AppleMusicCord for Windows, macOS and Linux and attaches the
+# installers to one draft GitHub release for the pushed tag (v2.0, v2.1, ...).
+on:
+  push:
+    tags: ["v[2-9]*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            args: ""
+          - platform: macos-latest
+            args: "--target universal-apple-darwin"
+          - platform: ubuntu-22.04
+            args: ""
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Linux build dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - run: npm ci
+
+      - name: Build installers
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          args: ${{ matrix.args }}
+
+      - name: Name installers with the short version (2.0.0 -> 2.0)
+        shell: bash
+        run: |
+          node scripts/rename-installers.mjs
+          mkdir -p release-files
+          find src-tauri/target -path '*/bundle/*' -type f \
+            \( -name '*.exe' -o -name '*.msi' -o -name '*.dmg' -o -name '*.AppImage' -o -name '*.deb' -o -name '*.rpm' \) \
+            -exec cp {} release-files/ \;
+          ls -la release-files
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installers-${{ matrix.platform }}
+          path: release-files/*
+
+  # One job publishes everything, so the three builds cannot race to create
+  # duplicate draft releases.
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: installers-*
+          merge-multiple: true
+          path: release-files
+
+      - run: ls -la release-files
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          name: "AppleMusicCord ${{ github.ref_name }}"
+          body: "See RELEASE_NOTES.md for what changed."
+          files: release-files/*

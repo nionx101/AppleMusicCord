@@ -1,8 +1,8 @@
-name: Build
+name: Build (legacy 1.x Python)
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["v1.*"]
   workflow_dispatch:
 
 permissions:

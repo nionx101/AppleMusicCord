@@ -1,0 +1,14 @@
+{
+  "name": "applemusiccord",
+  "private": true,
+  "version": "2.0.0",
+  "description": "Show Apple Music on Discord like Spotify",
+  "scripts": {
+    "build": "tauri build && node scripts/rename-installers.mjs",
+    "tauri": "tauri",
+    "dev": "tauri dev"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.11.4"
+  }
+}

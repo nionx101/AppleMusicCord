@@ -15,3 +15,13 @@ gui_concept.png
 # Windows junk
 Thumbs.db
 desktop.ini
+
+# v2 (Tauri + Vite)
+node_modules/
+# (no web frontend since 2.0)
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# Editor and assistant session files
+.vscode/
+.claude/
